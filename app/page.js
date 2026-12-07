@@ -3,15 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { benchmark, calculate, closet, defaults, rise, riserCounts } from "./geometry.mjs";
 import { limits, review, statusLabels } from "./code.mjs";
-import { existingFields, obstructions, parseQuery, ranges, snap, toQuery } from "./query.mjs";
+import { existingFields, parseQuery, ranges, snap, toQuery } from "./query.mjs";
 
 const inches = (value, digits = 2) => `${Number(value.toFixed(digits))}″`;
 
-function Slider({ name, label, value, min, max, step, change }) {
+function Slider({ name, label, value, min, max, step, change, display }) {
   return <div className="slider">
-    <div className="slider-heading"><label htmlFor={name}>{label}</label><output htmlFor={name}>{inches(value)}</output></div>
+    <div className="slider-heading"><label htmlFor={name}>{label}</label><output htmlFor={name}>{display ?? inches(value)}</output></div>
     <input id={name} type="range" min={min} max={max} step={step} value={value}
-      aria-valuetext={`${value} inches`} onChange={(event) => change(name, Number(event.target.value))} />
+      aria-valuetext={display ?? `${value} inches`} onChange={(event) => change(name, Number(event.target.value))} />
     <div className="scale" aria-hidden="true"><span>{inches(min)}</span><span>{inches(max)}</span></div>
   </div>;
 }
@@ -39,6 +39,9 @@ function Elevation({ settings, result, verdict, change }) {
   const setDrop = ({ height }) => change("drop", snap(rise - height, ranges.drop));
   const dragLanding = draggable(setDrop);
   const dragLandingEnd = draggable((point) => { change("landing", snap(point.distance, ranges.landing)); setDrop(point); });
+  const setDepth = ({ height }) => change("overhead", snap(height, ranges.overhead));
+  const dragObstruction = draggable(setDepth);
+  const dragObstructionCorner = draggable((point) => { change("opening", snap(point.distance, ranges.opening)); setDepth(point); });
   const dragFoot = draggable(({ distance }) => change("tread", snap((distance - landing) / treads, ranges.tread)));
   const x = (distance) => 118 + distance * 3.5;
   const y = (height) => 415 - height * 3.5;
@@ -64,7 +67,7 @@ function Elevation({ settings, result, verdict, change }) {
       <rect x="19" y="19" width="652" height="459" fill="url(#grid)" />
       <path d={`M 20 ${y(0)} H 666`} className="floor" />
       <path d={`M ${x(closet)} 25 V 447`} className="closet" />
-      <text x={x(closet)} y="470" textAnchor="middle">Closet edge · 128″</text>
+      <text x={x(closet)} y="470" textAnchor="middle">Closet edge · {inches(closet)}</text>
       <rect x={openingX} y={y(rise)} width={666 - openingX} height={headTop - y(rise)} className="slab" />
       <path d={`M ${x(0)} ${rulerY} H ${openingX} M ${x(0)} ${rulerY - 5} V ${y(rise)} M ${openingX} ${rulerY - 5} V ${y(rise)}`} className="opening-rule" />
       <text x={(x(0) + openingX) / 2} y={rulerY - 9} textAnchor="middle" className="opening-label">Floor opening · {inches(opening)}</text>
@@ -77,10 +80,14 @@ function Elevation({ settings, result, verdict, change }) {
       <text x={heightLabel} y={(headTop + headBottom) / 2} textAnchor={opening > 118 ? "end" : "start"} className={`measure-label ${verdict.headroom}`}>{inches(result.headroom)}</text>
       <text x={x(0) + 11} y={y(rise - drop) + 23} className={`landing-label ${verdict.landing}`}>Upper landing</text>
       <text x="31" y="438">Basement floor</text>
+      <text x="662" y={headTop + 19} textAnchor="end" className="beam-label">{result.obstructionHeight >= rise ? "No beam" : `Beam · ${inches(result.obstructionHeight)}`}</text>
       <g className="handles" aria-hidden="true">
         <path d={`M ${x(0)} ${y(rise - drop)} H ${x(landing)}`} className="grab vertical" {...dragLanding}><title>Drag up or down to change the landing drop</title></path>
         <circle cx={x(landing)} cy={y(rise - drop)} r="7" className="handle" />
         <circle cx={x(landing)} cy={y(rise - drop)} r="16" className="grab both" {...dragLandingEnd}><title>Drag to change the landing depth and drop</title></circle>
+        <path d={`M ${openingX} ${headTop} H 666`} className="grab vertical" {...dragObstruction}><title>Drag up or down to change the beam height</title></path>
+        <circle cx={openingX} cy={headTop} r="7" className="handle" />
+        <circle cx={openingX} cy={headTop} r="16" className="grab both" {...dragObstructionCorner}><title>Drag to change the floor opening length and beam height</title></circle>
         <circle cx={x(result.footprint)} cy={y(0)} r="7" className="handle" />
         <circle cx={x(result.footprint)} cy={y(0)} r="16" className="grab horizontal" {...dragFoot}><title>Drag to lengthen or shorten the stairs</title></circle>
       </g>
@@ -112,13 +119,6 @@ export default function Page() {
   const result = calculate(settings);
   const verdict = review(settings, result);
   const reset = () => setSettings((current) => ({ ...defaults, ...Object.fromEntries(existingFields.map((name) => [name, current[name]])) }));
-  const selectObstruction = (overhead) => {
-    setSettings((current) => ({ ...current, overhead, customOverhead: null }));
-  };
-  const toggleCustomOverhead = (event) => {
-    const enabled = event.target.checked;
-    setSettings((current) => ({ ...current, customOverhead: enabled ? current.overhead : null }));
-  };
   const change = (name, value) => setSettings((current) => ({ ...current, [name]: value }));
 
   return <main>
@@ -142,13 +142,7 @@ export default function Page() {
         </div>
         <Slider name="tread" label="Tread depth" {...ranges.tread} value={settings.tread} change={change} />
         <Slider name="opening" label="Floor opening length" {...ranges.opening} value={settings.opening} change={change} />
-        <fieldset><legend>Overhead obstruction</legend>
-          <div className="choices">{obstructions.map(([height, label]) =>
-            <label key={height}><input type="radio" name="overhead" value={height} checked={settings.overhead === height} onChange={() => selectObstruction(height)} /><span>{inches(height)} {label}</span></label>
-          )}</div>
-          <label className="custom-overhead"><input type="checkbox" checked={settings.customOverhead !== null} onChange={toggleCustomOverhead} /> Adjust obstruction height</label>
-          {settings.customOverhead !== null && <Slider name="customOverhead" label="Obstruction height" min={settings.overhead} max={rise} step={0.5} value={settings.customOverhead} change={change} />}
-        </fieldset>
+        <Slider name="overhead" label="Beam height" {...ranges.overhead} value={settings.overhead} change={change} display={settings.overhead >= rise ? "No beam" : undefined} />
         <button className="reset" type="button" onClick={reset}>Reset dimensions</button>
         <fieldset className="existing"><legend>Existing stair, as measured</legend>
           <p className="hint">Sets the floor for what the City can accept on an altered stair. Grey values are the City standard for a new stair; type the existing stair's measurements over them.</p>

@@ -22,7 +22,7 @@ h2 { margin: 0 0 19px; font-size: 1.125rem; }
 .slider { margin-bottom: 19px; }
 .slider-heading, .scale { display: flex; justify-content: space-between; gap: 10px; }
 .slider-heading, legend { font-weight: 650; font-size: .94rem; }
-output { color: var(--accent); font-variant-numeric: tabular-nums; }
+output { color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 4.2em; text-align: right; }
 input[type=range] { display: block; width: 100%; height: 28px; margin: 4px 0 0; accent-color: var(--accent); cursor: pointer; }
 .scale, small, footer, figcaption { font-size: .875rem; color: var(--muted); }
 fieldset { border: 0; padding: 0; margin: 0 0 15px; }
@@ -32,7 +32,7 @@ legend { padding: 0; margin-bottom: 8px; }
 .choices label:has(:checked) { background: #e7f4ef; border-color: var(--accent); }
 .custom-overhead { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: .875rem; cursor: pointer; }
 .custom-overhead input { margin: 0; accent-color: var(--accent); }
-.controls fieldset .slider { margin-bottom: 0; }
+.controls fieldset .slider { margin: 14px 0 0; }
 .choices input { margin: 0; accent-color: var(--accent); }
 button { font: inherit; font-weight: 650; font-size: .875rem; color: var(--accent); background: var(--paper); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; padding: 9px 13px; }
 button:hover { background: #e7f4ef; }
@@ -73,6 +73,7 @@ svg text.landing-label, svg text.measure-label { fill: var(--status); }
 .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--status); color: #fff; font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .readout { margin-bottom: 19px; padding: 10px 12px; background: #f5f9f9; border: 1px solid var(--border); border-radius: 8px; }
 .readout small { display: block; margin-top: 2px; }
+svg text.beam-label { font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #f5f9f9; stroke-width: 4px; }
 .hint { margin: 0 0 10px; font-size: .875rem; color: var(--muted); }
 .existing { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
 .measured { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; font-size: .875rem; }
