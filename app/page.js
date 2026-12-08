@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { benchmark, calculate, closet, defaults, rise, riserCounts } from "./geometry.mjs";
+import { Alternative, Summary } from "./alternatives.js";
+import { views } from "./alternatives.mjs";
+import { StairPlan } from "./plan.js";
 import { limits, review, statusLabels } from "./code.mjs";
 import { existingFields, parseQuery, ranges, snap, toQuery } from "./query.mjs";
 
@@ -118,7 +121,7 @@ export default function Page() {
   }, [settings, restored]);
   const result = calculate(settings);
   const verdict = review(settings, result);
-  const reset = () => setSettings((current) => ({ ...defaults, ...Object.fromEntries(existingFields.map((name) => [name, current[name]])) }));
+  const reset = () => setSettings((current) => ({ ...defaults, view: current.view, ...Object.fromEntries(existingFields.map((name) => [name, current[name]])) }));
   const change = (name, value) => setSettings((current) => ({ ...current, [name]: value }));
 
   return <main>
@@ -126,6 +129,10 @@ export default function Page() {
       <div><p className="address">228 Fulton · Option 1</p><h1>Staircase study</h1></div>
       <button type="button" onClick={() => window.print()}>Print / save PDF</button>
     </header>
+    <nav className="tabs" aria-label="Stair layouts">{views.map((view) =>
+      <button key={view.id} type="button" aria-pressed={settings.view === view.id} onClick={() => change("view", view.id)}>{view.name}</button>
+    )}</nav>
+    {settings.view === "summary" ? <Summary result={result} verdict={verdict} /> : settings.view !== "conventional" ? <Alternative id={settings.view} /> : <>
     <div className="workspace">
       <section className="panel controls" aria-labelledby="controls-title">
         <h2 id="controls-title">Dimensions</h2>
@@ -155,6 +162,8 @@ export default function Page() {
       <section className="panel elevation" aria-labelledby="elevation-heading">
         <h2 id="elevation-heading">Side elevation</h2>
         <Elevation settings={settings} result={result} verdict={verdict} change={change} />
+        <h2 className="second-heading">Top view</h2>
+        <StairPlan settings={settings} result={result} verdict={verdict} change={change} />
       </section>
     </div>
     <dl className="results" aria-label="Calculated dimensions">
@@ -175,5 +184,6 @@ export default function Page() {
       <p className="hint"><strong>Green</strong> meets the 2025 California Residential Code for a new stair. <strong>Orange</strong> falls short of it but sits inside the existing-stair relief in R318.7.9 and Appendix BO BO105.8, which Palo Alto adopted effective January 1, 2026; it needs the Building Division to agree that this is an alteration of an existing stair and that the space allows nothing shallower. <strong>Red</strong> falls outside that relief too, leaving only a formal modification request. If the City reviews permit 22BLD-03013 under the 2022 code, the same limits are in R311.7 and the relief is in Appendix AJ. Handrails, guards, lighting and nosings are not modeled.</p>
     </section>
     <footer>{settings.risers} risers below the landing at {inches(result.flightRiser)} each. {settings.drop > 0 && `Step onto landing: ${inches(settings.drop)}. `} {inches(rise)} floor-to-floor rise. Preliminary geometry for design discussion. Verify opening dimensions and clearances on site.</footer>
+    </>}
   </main>;
 }

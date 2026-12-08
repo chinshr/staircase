@@ -2,7 +2,7 @@ export const rise = 98.5;
 export const riserCounts = [12, 13]; // risers below the upper landing; one fewer tread than risers
 export const closet = 126;
 export const benchmark = 80;
-export const defaults = { risers: 13, landing: 32, drop: 7.58, tread: 9, opening: 126, overhead: 86,
+export const defaults = { view: "conventional", risers: 13, landing: 32, drop: 7.58, tread: 9, opening: 126, overhead: 86,
   // Field measurements of the existing stair, in inches; null until entered.
   existingHeadroom: null, existingLanding: null, existingRiser: null, existingTread: null };
 

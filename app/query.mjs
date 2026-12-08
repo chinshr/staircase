@@ -1,3 +1,4 @@
+import { viewIds } from "./alternatives.mjs";
 import { defaults, rise, riserCounts } from "./geometry.mjs";
 
 export const ranges = {
@@ -9,7 +10,7 @@ export const ranges = {
 };
 
 // Query keys, in the order they appear in the URL.
-const keys = { risers: "risers", landing: "landing", drop: "drop", tread: "tread", opening: "opening", overhead: "overhead",
+const keys = { view: "view", risers: "risers", landing: "landing", drop: "drop", tread: "tread", opening: "opening", overhead: "overhead",
   existingHeadroom: "xhead", existingLanding: "xland", existingRiser: "xrise", existingTread: "xtread" };
 export const existingFields = ["existingHeadroom", "existingLanding", "existingRiser", "existingTread"];
 
@@ -31,6 +32,7 @@ export function parseQuery(search) {
     const value = read(params, keys[name]);
     if (value !== null) settings[name] = clamp(value, min, max);
   }
+  if (viewIds.includes(params.get(keys.view))) settings.view = params.get(keys.view);
   const risers = read(params, keys.risers);
   if (riserCounts.includes(risers)) settings.risers = risers;
   // Links saved before the beam height became a single value carried an adjusted height as "custom".
